@@ -432,7 +432,13 @@ class HTTPSServer:
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             # Get absolute paths for SSL certificates
             cert_path, key_path = self.config.get_absolute_ssl_paths()
-            context.load_cert_chain(cert_path, key_path)
+            try:
+                context.load_cert_chain(cert_path, key_path)
+            except OSError as e:  # includes ssl.SSLError
+                raise RuntimeError(
+                    f"Could not load SSL certificate {cert_path} with key {key_path}: {e}. "
+                    "If these were auto-generated, delete both files and restart to regenerate them."
+                ) from e
             self.httpd.socket = context.wrap_socket(self.httpd.socket, server_side=True)
             
             # Start server in a separate thread
@@ -446,6 +452,10 @@ class HTTPSServer:
             
         except Exception as e:
             logger.error(f"Failed to start HTTPS server: {e}")
+            # shutdown() blocks forever if serve_forever() never ran, so discard the server here
+            if self.httpd:
+                self.httpd.server_close()
+                self.httpd = None
             raise
     
     async def stop(self):
