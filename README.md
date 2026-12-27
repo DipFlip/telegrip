@@ -54,6 +54,34 @@ git clone https://github.com/DipFlip/telegrip.git
 pip install -e .
 ```
 
+**On macOS**, building PyBullet can fail with an `fdopen` error in `zutil.c`. If it does, install PyBullet with this flag first, then install telegrip as above:
+
+```bash
+CFLAGS="-Dfdopen=fdopen" pip install pybullet
+```
+
+#### Using uv
+
+To install both with [uv](https://docs.astral.sh/uv/) instead of pip (LeRobot currently requires Python 3.12+):
+
+```bash
+git clone https://github.com/huggingface/lerobot.git
+git clone https://github.com/DipFlip/telegrip.git
+cd telegrip
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install -e "../lerobot[feetech]"
+uv pip install -e .
+```
+
+If PyBullet fails to build on macOS, use this as the last step instead:
+
+```bash
+CFLAGS="-Dfdopen=fdopen" uv pip install -e .
+```
+
+#### SSL certificates
+
 The system will automatically create self-signed SSL certificates (`cert.pem` and `key.pem`) if they don't exist.
 
 If you need to generate them manually for any reason:
@@ -246,7 +274,7 @@ class ControlGoal:
 - If OpenSSL is missing, install it: `sudo apt-get install openssl` (Ubuntu) or `brew install openssl` (macOS)
 
 **PyBullet Visualization Issues**:
-- Install PyBullet: `pip install pybullet`
+- Install PyBullet: `pip install pybullet` (if the build fails on macOS: `CFLAGS="-Dfdopen=fdopen" pip install pybullet`)
 - Try headless mode: `--no-viz`
 - Check URDF file exists at specified path
 
